@@ -2,8 +2,20 @@ import { DotsKind } from './connect-dots/connect-dots';
 import { PictureKind } from './picture-fill/picture-fill';
 import { ShapeKind } from './trace-line/trace-line';
 
+export interface TextItem {
+  kind: 'text';
+  value: string;
+  // Short name for pickers, round tiles and the celebration screen, when
+  // `value` itself isn't a good one (the pair "A a" is shown as "Aa").
+  label?: string;
+  // One label under each word of `value`, e.g. "big A" / "little a".
+  captions?: readonly string[];
+  // Let the guide break onto several lines (sentences).
+  wrap?: boolean;
+}
+
 export type PracticeItem =
-  | { kind: 'text'; value: string }
+  | TextItem
   | { kind: 'shape'; value: ShapeKind }
   | { kind: 'picture'; value: PictureKind }
   | { kind: 'dots'; value: DotsKind };
@@ -24,6 +36,19 @@ export interface Workbook {
   itemLabel: string; // plural, e.g. "words" - shown on the home tile and (singularized) in the progress line
   color: WorkbookColor;
   items: PracticeItem[];
+  // Practise in rounds of ROUND_SIZE items, with a celebration screen
+  // after each round (text workbooks). Without it, items are just a list.
+  rounds?: boolean;
+  // Name for a round's chip in the top bar, e.g. "ABC". Without it the
+  // chips are numbered.
+  roundLabel?: (items: PracticeItem[]) => string;
+}
+
+export const ROUND_SIZE = 3;
+
+// What to call an item in short UI (pickers, round tiles, celebration).
+export function itemName(item: PracticeItem): string {
+  return item.kind === 'text' ? (item.label ?? item.value) : item.value;
 }
 
 // The "Custom Word" screen isn't a real Workbook (free text, not a fixed
@@ -50,14 +75,6 @@ function dots(values: DotsKind[]): PracticeItem[] {
   return values.map((value) => ({ kind: 'dots', value }));
 }
 
-function chunk<T>(values: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let i = 0; i < values.length; i += size) {
-    chunks.push(values.slice(i, i + size));
-  }
-  return chunks;
-}
-
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
 
 export const WORKBOOKS: Workbook[] = [
@@ -68,6 +85,7 @@ export const WORKBOOKS: Workbook[] = [
     itemLabel: 'words',
     color: { accent: '#4dabf7', accentDark: '#1c7ed6', accentSoft: '#d0ebff' },
     items: words(['red', 'blue', 'green', 'yellow', 'purple', 'chair', 'table', 'spoon', 'book', 'lamp']),
+    rounds: true,
   },
   {
     id: 'shapes',
@@ -83,16 +101,17 @@ export const WORKBOOKS: Workbook[] = [
     icon: '🔤',
     itemLabel: 'letters',
     color: { accent: '#51cf66', accentDark: '#2f9e44', accentSoft: '#d3f9d8' },
-    // Upper/lowercase pairs (Aa, Bb, Cc, ...), grouped 3 to an item
-    // ("Aa Bb Cc") rather than one bare letter or even one pair at a
-    // time - otherwise this workbook alone would have 26 items to page
-    // through one at a time.
-    items: words(
-      chunk(
-        [...ALPHABET].map((letter) => letter.toUpperCase() + letter),
-        3,
-      ).map((group) => group.join(' ')),
-    ),
+    // One page per pair: the capital and lower-case letter side by side
+    // on the same writing lines, captioned "big A" / "little a", so the
+    // two are always seen together. Practised in rounds of three pairs
+    // (Aa, Bb, Cc, then a celebration), with a chip per round to jump
+    // straight to any part of the alphabet.
+    items: [...ALPHABET].map((letter): PracticeItem => {
+      const upper = letter.toUpperCase();
+      return { kind: 'text', value: `${upper} ${letter}`, label: upper + letter, captions: [`big ${upper}`, `little ${letter}`] };
+    }),
+    rounds: true,
+    roundLabel: (items) => items.map((item) => itemName(item).charAt(0)).join(''),
   },
   {
     id: 'maths',
@@ -114,6 +133,7 @@ export const WORKBOOKS: Workbook[] = [
       '2 - 1 = 1',
       '1 - 1 = 0',
     ]),
+    rounds: true,
   },
   {
     id: 'doodles',

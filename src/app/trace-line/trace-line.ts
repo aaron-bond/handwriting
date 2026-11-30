@@ -30,7 +30,7 @@ const LINE_GAP = 0.32;
 const CAPTION_BAND = 56;
 // Extra space between captioned words, so a letter pair reads as two
 // separate letters rather than a two-letter word.
-const CAPTIONED_WORD_GAP = 1.2;
+const CAPTIONED_WORD_GAP = 0.15;
 
 // "Andika" is a literacy font (designed for beginning readers) - plain,
 // single-story "a", no stylistic flourish. Playwrite GB S was tried first

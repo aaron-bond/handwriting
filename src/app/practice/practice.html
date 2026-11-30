@@ -11,19 +11,35 @@
 
     <span class="screen-title">{{ workbook().title }}</span>
 
-    <div class="picker" role="group" [attr.aria-label]="'Pick a ' + itemLabel().toLowerCase()">
-      @for (pickerItem of workbook().items; track $index) {
-        <button
-          type="button"
-          class="picker-pill"
-          [class.picker-pill--active]="$index === index()"
-          [attr.aria-current]="$index === index() ? 'true' : null"
-          (click)="goTo($index)"
-        >
-          {{ pickerLabel(pickerItem) }}
-        </button>
-      }
-    </div>
+    @if (hasRounds()) {
+      <div class="picker" role="group" aria-label="Pick a round">
+        @for (chip of roundChips(); track $index) {
+          <button
+            type="button"
+            class="picker-pill picker-pill--round"
+            [class.picker-pill--active]="$index === round()"
+            [attr.aria-current]="$index === round() ? 'true' : null"
+            (click)="goToRound($index)"
+          >
+            {{ chip }}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="picker" role="group" [attr.aria-label]="'Pick a ' + itemLabel().toLowerCase()">
+        @for (pickerItem of items(); track $index) {
+          <button
+            type="button"
+            class="picker-pill"
+            [class.picker-pill--active]="$index === index()"
+            [attr.aria-current]="$index === index() ? 'true' : null"
+            (click)="goTo($index)"
+          >
+            {{ pickerLabel(pickerItem) }}
+          </button>
+        }
+      </div>
+    }
 
     @if (item().kind === 'dots') {
       <div class="segmented" role="group" aria-label="Dot labels">
@@ -57,32 +73,96 @@
   </div>
 
   <div class="stage">
-    @if (item().kind === 'picture') {
-      <app-picture-fill [picture]="pictureValue()!" />
-    } @else if (item().kind === 'dots') {
-      <app-connect-dots [picture]="dotsValue()!" [labels]="dotLabels()" />
+    @if (celebrating()) {
+      <div class="trace-card celebration" [class.celebration--long]="longRoundItems()">
+        <h2 class="celebration-title">{{ celebrationTitle() }}</h2>
+        <div class="celebration-items">
+          @for (roundItem of roundItems(); track $index; let itemIndex = $index) {
+            <div class="celebration-item">
+              <span class="celebration-text">{{ itemName(roundItem) }}</span>
+              <div class="celebration-stars" role="img" [attr.aria-label]="roundStars()[itemIndex] + ' of 3 stars'">
+                @for (s of [0, 1, 2]; track s) {
+                  <svg viewBox="0 0 24 24" aria-hidden="true" [class.earned]="s < roundStars()[itemIndex]">
+                    <polygon points="12,2 15,9 22,9.5 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9.5 9,9" />
+                  </svg>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
     } @else {
-      <app-trace-line [text]="textValue()" [shape]="shapeValue()" [cursive]="cursive()" />
+      @if (hasRounds()) {
+        <div class="round-row" role="group" aria-label="This round">
+          <span class="round-row-label">This round</span>
+          @for (roundItem of roundItems(); track $index) {
+            <button
+              type="button"
+              class="round-tile"
+              [class.round-tile--current]="roundStart() + $index === index()"
+              [class.round-tile--done]="roundStars()[$index] > 0"
+              [attr.aria-current]="roundStart() + $index === index() ? 'true' : null"
+              (click)="goTo(roundStart() + $index)"
+            >
+              {{ itemName(roundItem) }}
+              @if (roundStars()[$index] > 0) {
+                <svg class="round-tick" viewBox="0 0 24 24" aria-label="done">
+                  <circle cx="12" cy="12" r="11" />
+                  <path d="M7 12.5l3.2 3.2L17 9" />
+                </svg>
+              }
+            </button>
+          }
+        </div>
+      }
+
+      @if (item().kind === 'picture') {
+        <app-picture-fill [picture]="pictureValue()!" />
+      } @else if (item().kind === 'dots') {
+        <app-connect-dots [picture]="dotsValue()!" [labels]="dotLabels()" />
+      } @else {
+        <app-trace-line
+          [text]="textItem()?.value ?? ''"
+          [captions]="textItem()?.captions ?? null"
+          [wrap]="textItem()?.wrap ?? false"
+          [shape]="shapeValue()"
+          [cursive]="cursive()"
+        />
+      }
     }
   </div>
 
   <div class="bottom-bar">
-    <button type="button" class="tool-button" (click)="undo()" [disabled]="!canUndo()">
-      <app-icon name="undo" />
-      Undo
-    </button>
-    <button type="button" class="tool-button" (click)="clear()">
-      <app-icon name="clear" />
-      Clear
-    </button>
+    @if (celebrating()) {
+      <button type="button" class="again-button" (click)="again()">
+        <app-icon name="again" />
+        Again
+      </button>
+      <span class="bottom-bar-message">Again, or try the next {{ workbook().itemLabel }}?</span>
+    } @else {
+      <button type="button" class="tool-button" (click)="undo()" [disabled]="!canUndo()">
+        <app-icon name="undo" />
+        Undo
+      </button>
+      <button type="button" class="tool-button" (click)="clear()">
+        <app-icon name="clear" />
+        Clear
+      </button>
 
-    <app-stars [result]="feedback()" [hint]="hint()" />
+      <app-stars [result]="feedback()" [hint]="hint()" />
+    }
 
     <button type="button" class="back-button" aria-label="Previous" (click)="previous()" [disabled]="!canGoPrevious()">
       <app-icon name="back" />
     </button>
-    <button type="button" class="next-button" (click)="next()" [disabled]="!canGoNext()">
-      Next
+    <button
+      type="button"
+      class="next-button"
+      [class.next-button--glow]="celebrating()"
+      (click)="next()"
+      [disabled]="!canGoNext()"
+    >
+      {{ celebrating() ? nextRoundLabel() : 'Next' }}
       <app-icon name="next" />
     </button>
   </div>
