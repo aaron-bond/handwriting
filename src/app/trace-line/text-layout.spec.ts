@@ -41,6 +41,12 @@ describe('fitText', () => {
     expect(tall.lines.flatMap((l) => l.words.map((w) => w.text)).join(' ')).toBe(sentence);
   });
 
+  it('balances wrapped lines rather than filling greedily', () => {
+    // Greedy would give "aaaa bb cc" / "dd"; balanced gives two even lines.
+    const layout = fitText('aaaa bb cc dd', measure, { width: 300, height: 200 }, { wrap: true, lineHeight: 1, maxFontSize: 1000 });
+    expect(layout.lines.map((l) => l.words.map((w) => w.text).join(' '))).toEqual(['aaaa bb', 'cc dd']);
+  });
+
   it('positions words along the line, with any extra gap', () => {
     const layout = fitText('A a', measure, { width: 1000, height: 140 }, { wrap: false, lineHeight: 1.4, maxFontSize: 100, extraWordGap: 1 });
     const [first, second] = layout.lines[0].words;

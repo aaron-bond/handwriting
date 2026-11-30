@@ -233,3 +233,17 @@
     font-size: 19px;
   }
 }
+
+/* Level buttons show an example ("red", "Red", "Red bus.") in the
+   tracing font, so they read without reading. */
+.segmented--levels button {
+  font-family: 'Andika', var(--font-body);
+  font-size: 20px;
+}
+
+/* In portrait the top bar can't fit the title as well as the levels. */
+@media (max-width: 900px) {
+  .screen-title--wide-only {
+    display: none;
+  }
+}

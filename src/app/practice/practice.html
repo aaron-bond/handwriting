@@ -9,7 +9,23 @@
       <app-icon name="home" />
     </button>
 
-    <span class="screen-title">{{ workbook().title }}</span>
+    <span class="screen-title" [class.screen-title--wide-only]="levels().length > 0">{{ workbook().title }}</span>
+
+    @if (levels().length > 0) {
+      <div class="segmented segmented--levels" role="group" aria-label="Level">
+        @for (lvl of levels(); track $index) {
+          <button
+            type="button"
+            [class.segmented--active]="$index === level()"
+            [attr.aria-pressed]="$index === level()"
+            [attr.aria-label]="lvl.name"
+            (click)="setLevel($index)"
+          >
+            {{ lvl.example }}
+          </button>
+        }
+      </div>
+    }
 
     @if (hasRounds()) {
       <div class="picker" role="group" aria-label="Pick a round">
@@ -102,9 +118,11 @@
               [class.round-tile--current]="roundStart() + $index === index()"
               [class.round-tile--done]="roundStars()[$index] > 0"
               [attr.aria-current]="roundStart() + $index === index() ? 'true' : null"
+              [attr.aria-label]="itemName(roundItem)"
               (click)="goTo(roundStart() + $index)"
             >
-              {{ itemName(roundItem) }}
+              <!-- Whole sentences would make huge tiles: number them instead. -->
+              {{ itemName(roundItem).length > 10 ? $index + 1 : itemName(roundItem) }}
               @if (roundStars()[$index] > 0) {
                 <svg class="round-tick" viewBox="0 0 24 24" aria-label="done">
                   <circle cx="12" cy="12" r="11" />
@@ -138,7 +156,7 @@
         <app-icon name="again" />
         Again
       </button>
-      <span class="bottom-bar-message">Again, or try the next {{ workbook().itemLabel }}?</span>
+      <span class="bottom-bar-message">Again, or try the next {{ itemsName() }}?</span>
     } @else {
       <button type="button" class="tool-button" (click)="undo()" [disabled]="!canUndo()">
         <app-icon name="undo" />

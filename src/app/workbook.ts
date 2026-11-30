@@ -42,6 +42,19 @@ export interface Workbook {
   // Name for a round's chip in the top bar, e.g. "ABC". Without it the
   // chips are numbered.
   roundLabel?: (items: PracticeItem[]) => string;
+  // Alternative item lists the child can switch between from the top bar
+  // (Everyday Words: "red" / "Red" / "Red bus."). The first level's items
+  // are also `items`. Any level, any time - nothing to unlock.
+  levels?: WorkbookLevel[];
+}
+
+export interface WorkbookLevel {
+  // An example of the level, shown as its button ("Red"), so it reads
+  // without reading the level's name.
+  example: string;
+  name: string; // for screen readers: "Capital first"
+  itemLabel: string; // plural, as Workbook.itemLabel
+  items: PracticeItem[];
 }
 
 export const ROUND_SIZE = 3;
@@ -62,6 +75,37 @@ export const CUSTOM_COLOR: WorkbookColor = {
 function words(values: string[]): PracticeItem[] {
   return values.map((value) => ({ kind: 'text', value }));
 }
+
+function sentences(values: string[]): PracticeItem[] {
+  return values.map((value) => ({ kind: 'text', value, wrap: true }));
+}
+
+const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+const EVERYDAY_WORDS = ['red', 'blue', 'green', 'yellow', 'purple', 'chair', 'table', 'spoon', 'book', 'lamp'];
+
+// Short sentences built from the everyday words, mixing past, present and
+// future so the child sees the same words in different shapes.
+const EVERYDAY_SENTENCES = [
+  'The red bus is big.',
+  'I sat on a chair.',
+  'My hat is blue.',
+  'We saw a green frog.',
+  'The sun is yellow.',
+  'She has a purple bag.',
+  'I put my book on the table.',
+  'He ate soup with a spoon.',
+  'Dad will read me a book.',
+  'The lamp was on.',
+  'I will paint it red.',
+  'We sat at the table.',
+];
+
+const EVERYDAY_LEVELS: WorkbookLevel[] = [
+  { example: 'red', name: 'Little letters', itemLabel: 'words', items: words(EVERYDAY_WORDS) },
+  { example: 'Red', name: 'Capital first', itemLabel: 'words', items: words(EVERYDAY_WORDS.map(capitalise)) },
+  { example: 'Red bus.', name: 'Sentences', itemLabel: 'sentences', items: sentences(EVERYDAY_SENTENCES) },
+];
 
 function shapes(values: ShapeKind[]): PracticeItem[] {
   return values.map((value) => ({ kind: 'shape', value }));
@@ -84,8 +128,9 @@ export const WORKBOOKS: Workbook[] = [
     icon: '📝',
     itemLabel: 'words',
     color: { accent: '#4dabf7', accentDark: '#1c7ed6', accentSoft: '#d0ebff' },
-    items: words(['red', 'blue', 'green', 'yellow', 'purple', 'chair', 'table', 'spoon', 'book', 'lamp']),
+    items: EVERYDAY_LEVELS[0].items,
     rounds: true,
+    levels: EVERYDAY_LEVELS,
   },
   {
     id: 'shapes',

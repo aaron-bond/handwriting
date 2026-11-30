@@ -40,35 +40,36 @@ export interface TextLayout {
 
 type Measure = (text: string) => number;
 
-// Greedy word wrap at a given font size: as many words per line as fit.
-// Returns null if some single word is wider than the box on its own.
-function wrapAt(
-  words: string[],
-  measure: Measure,
-  fontSize: number,
-  maxWidth: number,
-  wrap: boolean,
-  gap: number,
-): LaidOutLine[] | null {
-  const lines: LaidOutLine[] = [];
-  let current: LaidOutWord[] = [];
-  let x = 0;
-  for (const text of words) {
-    const width = measure(text) * fontSize;
-    const startX = current.length === 0 ? 0 : x + gap * fontSize;
-    if (current.length > 0 && wrap && startX + width > maxWidth) {
-      lines.push({ words: current, width: x });
-      current = [];
-      x = 0;
-      current.push({ text, x: 0, width });
-      x = width;
-    } else {
-      current.push({ text, x: startX, width });
-      x = startX + width;
+// Splits `widths` (word widths, em) into `lineCount` consecutive lines so
+// the widest line is as narrow as possible - balanced lines ("The red
+// bus" / "is big.") rather than greedy ones ("The red bus is" / "big."),
+// which also lets the text grow bigger. Returns where each line starts.
+// Brute force over split points is fine: guide text is a handful of words.
+function balancedBreaks(widths: number[], gap: number, lineCount: number): number[] {
+  const lineWidth = (from: number, to: number) => {
+    let total = 0;
+    for (let i = from; i < to; i++) total += widths[i] + (i > from ? gap : 0);
+    return total;
+  };
+  let best: number[] = [];
+  let bestWidest = Infinity;
+  const search = (from: number, linesLeft: number, starts: number[], widest: number) => {
+    if (widest >= bestWidest) return;
+    if (linesLeft === 1) {
+      const w = Math.max(widest, lineWidth(from, widths.length));
+      if (w < bestWidest) {
+        bestWidest = w;
+        best = [...starts, from];
+      }
+      return;
     }
-  }
-  if (current.length > 0) lines.push({ words: current, width: x });
-  return lines.every((line) => line.width <= maxWidth) ? lines : null;
+    // Leave at least one word for each remaining line.
+    for (let to = from + 1; to <= widths.length - (linesLeft - 1); to++) {
+      search(to, linesLeft - 1, [...starts, from], Math.max(widest, lineWidth(from, to)));
+    }
+  };
+  search(0, lineCount, [], 0);
+  return best;
 }
 
 export function fitText(
@@ -80,29 +81,46 @@ export function fitText(
   const words = text.split(' ').filter((word) => word.length > 0);
   const gap = measure(' ') + (options.extraWordGap ?? 0);
   const minSize = options.minFontSize ?? 12;
+  if (words.length === 0) return { fontSize: options.maxFontSize, lines: [] };
 
-  const fits = (size: number) => {
-    const lines = wrapAt(words, measure, size, box.width, options.wrap, gap);
-    return lines !== null && lines.length * options.lineHeight * size <= box.height ? lines : null;
-  };
+  const widths = words.map(measure);
+  const maxLines = options.wrap ? words.length : 1;
 
-  // Every size below a fitting size also fits (smaller text never needs
-  // more lines), so binary search finds the largest one.
-  let low = minSize;
-  let high = options.maxFontSize;
-  if (fits(high)) {
-    low = high;
-  } else {
-    for (let i = 0; i < 30 && high - low > 0.5; i++) {
-      const mid = (low + high) / 2;
-      if (fits(mid)) low = mid;
-      else high = mid;
+  // Try every possible number of lines and keep whichever lets the
+  // letters be biggest: more lines are narrower but each must be shorter.
+  let bestSize = 0;
+  let bestStarts: number[] = [0];
+  for (let lineCount = 1; lineCount <= maxLines; lineCount++) {
+    const starts = balancedBreaks(widths, gap, lineCount);
+    const widest = Math.max(
+      ...starts.map((from, i) => {
+        const to = starts[i + 1] ?? words.length;
+        return widths.slice(from, to).reduce((sum, w, j) => sum + w + (j > 0 ? gap : 0), 0);
+      }),
+    );
+    const size = Math.min(
+      options.maxFontSize,
+      box.width / widest,
+      box.height / (lineCount * options.lineHeight),
+    );
+    // Strictly bigger only: on a tie, fewer lines read more naturally.
+    if (size > bestSize + 0.5) {
+      bestSize = size;
+      bestStarts = starts;
     }
   }
-  // The search stops just short of the true limit - settle on the
-  // largest whole pixel size that actually fits.
-  let fontSize = Math.floor(high);
-  while (fontSize > minSize && !fits(fontSize)) fontSize--;
-  const lines = fits(fontSize) ?? wrapAt(words, measure, fontSize, Infinity, false, gap) ?? [];
+
+  const fontSize = Math.max(minSize, Math.floor(bestSize));
+  const lines = bestStarts.map((from, i): LaidOutLine => {
+    const to = bestStarts[i + 1] ?? words.length;
+    let x = 0;
+    const laidOut = words.slice(from, to).map((word, j): LaidOutWord => {
+      if (j > 0) x += gap * fontSize;
+      const placed = { text: word, x, width: widths[from + j] * fontSize };
+      x += placed.width;
+      return placed;
+    });
+    return { words: laidOut, width: x };
+  });
   return { fontSize, lines };
 }

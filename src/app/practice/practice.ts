@@ -67,7 +67,16 @@ export class Practice {
   readonly dotLabelsChange = output<DotLabelMode>();
   readonly back = output<void>();
 
-  protected readonly items = computed(() => this.workbook().items);
+  // ---- Levels ----
+  // Everyday Words can be practised as "red", "Red" or "Red bus." - the
+  // child switches between them from the top bar.
+  protected readonly levels = computed(() => this.workbook().levels ?? []);
+  protected readonly level = signal(0);
+  private readonly currentLevel = computed(() => this.levels()[this.level()] ?? null);
+
+  protected readonly items = computed(() => this.currentLevel()?.items ?? this.workbook().items);
+  // Plural name for the current items ("words", "sentences").
+  protected readonly itemsName = computed(() => this.currentLevel()?.itemLabel ?? this.workbook().itemLabel);
   protected readonly index = signal(0);
 
   protected readonly item = computed(() => this.items()[this.index()]);
@@ -105,8 +114,10 @@ export class Practice {
     });
   });
 
-  // "You wrote Aa, Bb and Cc!"
+  // "You wrote Aa, Bb and Cc!" - or, for sentences, "You wrote 3
+  // sentences!" rather than reading them all out again.
   protected readonly celebrationTitle = computed(() => {
+    if (this.longRoundItems()) return `You wrote ${this.roundItems().length} ${this.itemsName()}!`;
     const names = this.roundItems().map(itemName);
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
     return `You wrote ${list}!`;
@@ -120,7 +131,7 @@ export class Practice {
     if (nextStart >= this.items().length) return 'Start again';
     const names = this.items().slice(nextStart, nextStart + ROUND_SIZE).map(itemName);
     const joined = names.join(' ');
-    return joined.length <= 12 ? joined : `Next ${this.workbook().itemLabel}`;
+    return joined.length <= 12 ? joined : `Next ${this.itemsName()}`;
   });
 
   protected readonly canGoPrevious = computed(() => this.celebrating() || this.index() > 0);
@@ -151,7 +162,7 @@ export class Practice {
   // Singularized, capitalized form of the workbook's plural itemLabel
   // ("words" -> "Word").
   protected readonly itemLabel = computed(() => {
-    const plural = this.workbook().itemLabel;
+    const plural = this.itemsName();
     const singular = plural.replace(/s$/, '');
     return singular.charAt(0).toUpperCase() + singular.slice(1);
   });
@@ -219,6 +230,14 @@ export class Practice {
   // Back to the start of this round, for another go.
   again(): void {
     this.goToRound(this.round());
+  }
+
+  setLevel(level: number): void {
+    if (level === this.level()) return;
+    this.level.set(level);
+    this.bestCoverage.set(new Map());
+    this.celebrating.set(false);
+    this.index.set(0);
   }
 
   goToRound(round: number): void {
