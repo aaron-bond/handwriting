@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796063551232,
+  "timestamp": 1796072038640,
   "index": "/handwriting/index.html",
   "assetGroups": [
     {
@@ -13,7 +13,7 @@
       "urls": [
         "/handwriting/favicon.ico",
         "/handwriting/index.html",
-        "/handwriting/main-KDZI2VKJ.js",
+        "/handwriting/main-CXQ6Q5IT.js",
         "/handwriting/manifest.webmanifest",
         "/handwriting/styles-WHQEO6LF.css"
       ],
@@ -52,8 +52,8 @@
     "/handwriting/icons/icon-512x512.png": "96e3bc51c8e241532a20327232e05fa783d9290b",
     "/handwriting/icons/icon-72x72.png": "bd3090dd13ea704fcc2d389fe8cbaab982c15d54",
     "/handwriting/icons/icon-96x96.png": "cc5116c7ef30941604cfa22178acfbe65690f6a5",
-    "/handwriting/index.html": "ddd95decf3b963941b3cb1c70bea55010b9bdbee",
-    "/handwriting/main-KDZI2VKJ.js": "44f948060eae6c323d7d8b7e0322e5d4f9b585f2",
+    "/handwriting/index.html": "aba08d1648c0535021d7bdc3202a57c7e6272313",
+    "/handwriting/main-CXQ6Q5IT.js": "d7b0b183e948ffa066a477a6430a20465db44a33",
     "/handwriting/manifest.webmanifest": "6640edb30905bd89c0da87ba8c170e42225dcf60",
     "/handwriting/styles-WHQEO6LF.css": "0555832b9c6caf811f8c56f62f1eea6cfd0ddf60"
   },
