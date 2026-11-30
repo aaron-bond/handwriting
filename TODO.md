@@ -3,6 +3,54 @@
 See `CLAUDE.md` for the app's architecture and the reasoning behind it -
 this file is just the backlog.
 
+## Next: tracing layout redesign
+
+From the kids' feedback: the letter and word tracing screens waste most of
+the screen in both orientations (a 220px strip, ~60px letters). Designed
+on the "Handwriting App UX" canvas (claude.ai/artifact/LEoFdurdoGtmqX8YaXjjLC)
+before touching code - pages "Alphabet walkthrough" and "Words and
+sentences". Decisions made there, which apply to all items below:
+
+- Calm frame: slim top bar (Home, workbook name, a picker, Grown-ups), no
+  repeated app title or background blobs; Undo/Clear docked bottom-left,
+  feedback centred, Previous + a big Next bottom-right.
+- The guide is as big as fits the card, in either orientation.
+- Stars + a short phrase instead of the % score; one friendly ink colour
+  rather than red-for-wrong.
+- Rounds of 3 items, with a celebration screen after each round (the 3
+  items as written, a star each, then "Again" or on to the next round).
+- No stroke-order/direction guidance or checking: no arrows, no start
+  dots. Scoring stays coverage-based, as today.
+- Nothing is remembered between visits - it's built for repetition, so
+  picking where to start must be easy instead. "This round" ticks off the
+  3 items for the current visit only.
+- Cursive moves behind the Grown-ups button.
+
+- [ ] Alphabet walkthrough: replace the 9 "Aa Bb Cc" pages with one page
+      per pair - the capital and lower-case letter side by side on the
+      same writing lines, labelled "big A" / "little a", to build the
+      association. A round is Aa, Bb, Cc then the celebration. Top bar
+      has 9 round chips (ABC, DEF, ... YZ) to jump to any round in one
+      tap; the last round is just Yy Zz (short rounds are fine).
+- [ ] Everyday Words levels: a switch in the top bar the kids use
+      themselves, each option shown as an example - "red" (little
+      letters, as today), "Red" (capital first letter), "Red bus."
+      (sentences). Any level any time, nothing to unlock. Rounds of 3
+      words or 3 sentences. No picture clues this phase.
+- [ ] Sentences: write ~9-12 short sentences built from the everyday
+      words, mixing tenses ("The red bus is big.", "I sat on a chair.").
+      They wrap onto however many writing lines gives the biggest
+      letters - 2 lines in landscape, 3 in portrait for the same
+      sentence - so this needs fit-to-card sizing with word wrap in
+      TraceLine (today it draws one line at a fixed size).
+- [ ] Writing lines under every guide: top line at Andika's ascender
+      height, a dashed middle line at x-height, a solid baseline.
+- [ ] Custom Word in the new frame: no level switch, round row or
+      Previous/Next - exactly what's typed is traced, capitals and full
+      stops included. The text box becomes a slim pill at the top of the
+      card. Same fit-to-card sizing and wrapping as sentences, so a name
+      or a whole sentence fits instead of running off the right edge.
+
 ## Core tracing experience
 
 - [x] Capture and score the child's strokes against the guide letters, to
