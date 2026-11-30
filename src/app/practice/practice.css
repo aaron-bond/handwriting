@@ -1,73 +1,61 @@
-.title {
-  font-family: var(--font-heading);
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--accent-dark);
-}
-
-.progress {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
+/* Item picker: a row of pills, one per item. Scrolls sideways rather
+   than wrapping, so the top bar stays one slim row. */
 .picker {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: none;
 }
 
 .picker-pill {
+  flex: none;
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: 15px;
-  padding: 8px 14px;
-  border: 2px solid var(--accent-soft);
-  border-radius: 999px;
+  font-size: 16px;
+  height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 12px;
   background: var(--color-surface);
-  color: var(--accent-dark);
+  color: #7b8a99;
   cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-
-.picker-pill:hover {
-  transform: translateY(-1px);
-  border-color: var(--accent);
+  white-space: nowrap;
 }
 
 .picker-pill--active {
   background: var(--accent);
-  border-color: var(--accent);
   color: #fff;
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 /* Numbers/Letters toggle for Connect the Dots - two joined pills, the
    chosen one filled in the accent colour. Readable without reading. */
 .segmented {
+  flex: none;
   display: flex;
-}
-
-.controls .segmented button {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
   background: var(--color-surface);
-  color: var(--accent-dark);
-  border: 2px solid var(--accent);
 }
 
-.controls .segmented button:first-child {
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
+.segmented button {
+  height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  color: #7b8a99;
+  cursor: pointer;
 }
 
-.controls .segmented button:last-child {
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  border-left: none;
-}
-
-.controls .segmented button.segmented--active {
+.segmented button.segmented--active {
   background: var(--accent);
   color: #fff;
-}
-
-.controls .segmented button:not(.segmented--active):hover {
-  background: var(--accent-soft);
 }

@@ -25,6 +25,9 @@
 }
 
 body {
+  /* No default margin: activity screens are exactly one viewport tall,
+     and the browser's 8px would make the page scroll. */
+  margin: 0;
   font-family: var(--font-body);
   color: var(--color-text);
   background: var(--color-bg);
@@ -36,53 +39,6 @@ h3 {
   font-family: var(--font-heading);
 }
 
-.controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.controls input[type='text'] {
-  font-family: var(--font-body);
-  font-size: 18px;
-  padding: 8px 14px;
-  border: 2px solid var(--color-primary-soft);
-  border-radius: var(--radius-md);
-}
-
-.controls input[type='text']:focus {
-  outline: none;
-  border-color: var(--accent, var(--color-primary));
-}
-
-.controls button {
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 16px;
-  padding: 10px 18px;
-  border: none;
-  border-radius: var(--radius-md);
-  /* Falls back to the base blue where no --accent is set (e.g. Home has
-     no buttons of its own); a workbook screen sets --accent on its root
-     so every button here picks up that workbook's colour automatically. */
-  background: var(--accent, var(--color-primary));
-  color: #fff;
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.controls button:hover:not(:disabled) {
-  background: var(--accent-dark, var(--color-primary-dark));
-  transform: translateY(-1px);
-}
-
-.controls button:disabled {
-  background: #cbd5e1;
-  cursor: not-allowed;
-}
-
 /* Shared by TraceLine and PictureFill - both wrap their canvases in this
    same white rounded "paper" card. */
 .trace-card {
@@ -90,30 +46,6 @@ h3 {
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, var(--color-primary)) 20%, transparent);
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.feedback {
-  display: inline-block;
-  font-size: 18px;
-  font-weight: 800;
-  margin-top: 16px;
-  color: var(--accent-dark, var(--color-primary-dark));
-  animation: pop-in 0.25s ease;
-}
-
-.feedback--celebrate {
-  padding: 8px 18px;
-  border-radius: var(--radius-md);
-  background: var(--accent-soft, var(--color-primary-soft));
-  animation: celebrate-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes pop-in {
@@ -139,4 +71,203 @@ h3 {
   100% {
     transform: scale(1) rotate(0);
   }
+}
+
+/* ---- Activity screen frame ----
+   Every practice screen (workbooks and Custom Word) shares one calm
+   frame: a slim top bar, the activity filling everything in between, and
+   the controls docked along the bottom near the child's hand. Sized to
+   exactly one screen so the tracing card can grow to fill it. */
+.screen {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+}
+
+.top-bar {
+  flex: none;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.home-button {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, var(--color-primary)) 22%, transparent);
+  color: var(--accent-dark, var(--color-primary-dark));
+  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.screen-title {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--accent-dark, var(--color-primary-dark));
+  white-space: nowrap;
+}
+
+.top-bar-spacer {
+  flex: 1;
+}
+
+/* The activity's area: everything between the bars. */
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.bottom-bar {
+  flex: none;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.bottom-bar app-stars {
+  flex: 1;
+  min-width: 0;
+}
+
+.tool-button {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border: none;
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, var(--color-primary)) 22%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-dark, var(--color-primary-dark));
+  cursor: pointer;
+}
+
+.tool-button app-icon {
+  font-size: 32px;
+}
+
+.tool-button:disabled,
+.back-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.back-button {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, var(--color-primary)) 22%, transparent);
+  color: #adb5bd;
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.next-button {
+  flex: none;
+  height: 80px;
+  padding: 0 30px;
+  border: none;
+  border-radius: 40px;
+  background: var(--accent, var(--color-primary));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent, var(--color-primary)) 35%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-heading);
+  font-size: 26px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.next-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.next-button--glow {
+  box-shadow:
+    0 0 0 8px var(--accent-soft, var(--color-primary-soft)),
+    0 6px 16px color-mix(in srgb, var(--accent, var(--color-primary)) 40%, transparent);
+}
+
+/* "Again" on a round's celebration screen: a white pill to match Next. */
+.again-button {
+  flex: none;
+  height: 80px;
+  padding: 0 26px;
+  border: none;
+  border-radius: 40px;
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, var(--color-primary)) 22%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--accent-dark, var(--color-primary-dark));
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .next-button {
+    font-size: 22px;
+    padding: 0 24px;
+  }
+}
+
+/* The white "paper" card the activities draw on, in the frame. */
+.screen .trace-card {
+  border-radius: 28px;
+}
+
+/* A setting row inside the Grown-ups panel. */
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.setting input {
+  width: 20px;
+  height: 20px;
 }

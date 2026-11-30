@@ -1,4 +1,7 @@
 import { Component, computed, input, output, signal, viewChild } from '@angular/core';
+import { GrownUps } from '../grown-ups/grown-ups';
+import { Icon } from '../icon/icon';
+import { Stars } from '../stars/stars';
 import { ConnectDots, DotLabelMode, DotsKind } from '../connect-dots/connect-dots';
 import { PictureFill, PictureKind } from '../picture-fill/picture-fill';
 import { ShapeKind, TraceLine } from '../trace-line/trace-line';
@@ -50,7 +53,7 @@ const DOTS_ICONS: Record<DotsKind, string> = {
 
 @Component({
   selector: 'app-practice',
-  imports: [TraceLine, PictureFill, ConnectDots],
+  imports: [TraceLine, PictureFill, ConnectDots, Stars, GrownUps, Icon],
   templateUrl: './practice.html',
   styleUrl: './practice.css',
 })
@@ -113,6 +116,20 @@ export class Practice {
   private readonly activity = computed(() => this.traceLine() ?? this.pictureFill() ?? this.connectDots());
   protected readonly feedback = computed(() => this.activity()?.result() ?? null);
   protected readonly canUndo = computed(() => this.activity()?.canUndo() ?? false);
+
+  // What to do, shown under the stars before the first stroke.
+  protected readonly hint = computed(() => {
+    switch (this.item().kind) {
+      case 'shape':
+        return 'Trace the dashed lines';
+      case 'picture':
+        return 'Colour in the missing piece';
+      case 'dots':
+        return 'Join the dots in order';
+      default:
+        return 'Trace over the dashed lines';
+    }
+  });
 
   previous(): void {
     if (this.canGoPrevious()) this.index.update((i) => i - 1);

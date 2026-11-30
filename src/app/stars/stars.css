@@ -1,0 +1,48 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.stars {
+  display: flex;
+  gap: 4px;
+}
+
+svg {
+  width: 34px;
+  height: 34px;
+  fill: #e9ecef;
+  stroke: #ced4da;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  transition: fill 0.2s ease, stroke 0.2s ease;
+}
+
+svg.earned {
+  fill: #fcc419;
+  stroke: #f59f00;
+  animation: star-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.phrase {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--accent-dark, var(--color-primary-dark));
+}
+
+:host(.celebrate) .stars {
+  animation: celebrate-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes star-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

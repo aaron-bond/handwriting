@@ -1,0 +1,64 @@
+:host {
+  position: relative;
+  flex: none;
+}
+
+.grown-ups-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  color: #5f7489;
+  cursor: pointer;
+}
+
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Icon only on narrow (portrait) screens, where the top bar is tight. */
+@media (max-width: 900px) {
+  .grown-ups-button {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .grown-ups-button svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .label {
+    display: none;
+  }
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 10px 30px rgba(43, 58, 74, 0.18);
+  animation: pop-in 0.15s ease;
+}

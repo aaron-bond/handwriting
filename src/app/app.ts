@@ -1,7 +1,10 @@
 import { Component, computed, signal, viewChild } from '@angular/core';
 import { DotLabelMode } from './connect-dots/connect-dots';
+import { GrownUps } from './grown-ups/grown-ups';
 import { Home } from './home/home';
+import { Icon } from './icon/icon';
 import { Practice } from './practice/practice';
+import { Stars } from './stars/stars';
 import { TraceLine } from './trace-line/trace-line';
 import { CUSTOM_COLOR, Workbook } from './workbook';
 
@@ -15,7 +18,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 @Component({
-  imports: [Home, Practice, TraceLine],
+  imports: [Home, Practice, TraceLine, Stars, GrownUps, Icon],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

@@ -1,32 +1,29 @@
 <div
-  class="practice"
+  class="screen"
   [style.--accent]="workbook().color.accent"
   [style.--accent-dark]="workbook().color.accentDark"
   [style.--accent-soft]="workbook().color.accentSoft"
 >
-  <div class="controls">
-    <button type="button" (click)="back.emit()">🏠 Home</button>
+  <div class="top-bar">
+    <button type="button" class="home-button" aria-label="Home" (click)="back.emit()">
+      <app-icon name="home" />
+    </button>
 
-    <span class="title">{{ workbook().title }}</span>
-    <span class="progress">{{ itemLabel() }} {{ index() + 1 }} of {{ workbook().items.length }}</span>
+    <span class="screen-title">{{ workbook().title }}</span>
 
-    <button type="button" (click)="previous()" [disabled]="!canGoPrevious()" aria-label="Previous">◀</button>
-    <button type="button" (click)="next()" [disabled]="!canGoNext()" aria-label="Next">▶</button>
-
-    <button type="button" (click)="undo()" [disabled]="!canUndo()">↩️ Undo</button>
-    <button type="button" (click)="clear()">🧹 Clear</button>
-
-    @if (item().kind === 'text') {
-      <label for="practice-cursive" class="checkbox-label">
-        <input
-          id="practice-cursive"
-          type="checkbox"
-          [checked]="cursive()"
-          (change)="cursiveChange.emit($any($event.target).checked)"
-        />
-        Cursive
-      </label>
-    }
+    <div class="picker" role="group" [attr.aria-label]="'Pick a ' + itemLabel().toLowerCase()">
+      @for (pickerItem of workbook().items; track $index) {
+        <button
+          type="button"
+          class="picker-pill"
+          [class.picker-pill--active]="$index === index()"
+          [attr.aria-current]="$index === index() ? 'true' : null"
+          (click)="goTo($index)"
+        >
+          {{ pickerLabel(pickerItem) }}
+        </button>
+      }
+    </div>
 
     @if (item().kind === 'dots') {
       <div class="segmented" role="group" aria-label="Dot labels">
@@ -48,32 +45,45 @@
         </button>
       </div>
     }
-  </div>
 
-  <div class="picker">
-    @for (pickerItem of workbook().items; track $index) {
-      <button
-        type="button"
-        class="picker-pill"
-        [class.picker-pill--active]="$index === index()"
-        (click)="goTo($index)"
-      >
-        {{ pickerLabel(pickerItem) }}
-      </button>
+    @if (item().kind === 'text') {
+      <app-grown-ups>
+        <label class="setting">
+          <input type="checkbox" [checked]="cursive()" (change)="cursiveChange.emit($any($event.target).checked)" />
+          Cursive
+        </label>
+      </app-grown-ups>
     }
   </div>
 
-  @if (item().kind === 'picture') {
-    <app-picture-fill [picture]="pictureValue()!" />
-  } @else if (item().kind === 'dots') {
-    <app-connect-dots [picture]="dotsValue()!" [labels]="dotLabels()" />
-  } @else {
-    <app-trace-line [text]="textValue()" [shape]="shapeValue()" [cursive]="cursive()" />
-  }
+  <div class="stage">
+    @if (item().kind === 'picture') {
+      <app-picture-fill [picture]="pictureValue()!" />
+    } @else if (item().kind === 'dots') {
+      <app-connect-dots [picture]="dotsValue()!" [labels]="dotLabels()" />
+    } @else {
+      <app-trace-line [text]="textValue()" [shape]="shapeValue()" [cursive]="cursive()" />
+    }
+  </div>
 
-  @if (feedback(); as result) {
-    <p class="feedback" [class.feedback--celebrate]="result.coverage >= 80">
-      {{ result.coverage >= 80 ? '🎉 ' : '' }}{{ result.message }}
-    </p>
-  }
+  <div class="bottom-bar">
+    <button type="button" class="tool-button" (click)="undo()" [disabled]="!canUndo()">
+      <app-icon name="undo" />
+      Undo
+    </button>
+    <button type="button" class="tool-button" (click)="clear()">
+      <app-icon name="clear" />
+      Clear
+    </button>
+
+    <app-stars [result]="feedback()" [hint]="hint()" />
+
+    <button type="button" class="back-button" aria-label="Previous" (click)="previous()" [disabled]="!canGoPrevious()">
+      <app-icon name="back" />
+    </button>
+    <button type="button" class="next-button" (click)="next()" [disabled]="!canGoNext()">
+      Next
+      <app-icon name="next" />
+    </button>
+  </div>
 </div>
