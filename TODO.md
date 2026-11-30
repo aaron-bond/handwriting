@@ -3,7 +3,7 @@
 See `CLAUDE.md` for the app's architecture and the reasoning behind it -
 this file is just the backlog.
 
-## Next: tracing layout redesign
+## Tracing layout redesign
 
 From the kids' feedback: the letter and word tracing screens waste most of
 the screen in both orientations (a 220px strip, ~60px letters). Designed
@@ -26,30 +26,47 @@ sentences". Decisions made there, which apply to all items below:
   3 items for the current visit only.
 - Cursive moves behind the Grown-ups button.
 
-- [ ] Alphabet walkthrough: replace the 9 "Aa Bb Cc" pages with one page
-      per pair - the capital and lower-case letter side by side on the
-      same writing lines, labelled "big A" / "little a", to build the
-      association. A round is Aa, Bb, Cc then the celebration. Top bar
-      has 9 round chips (ABC, DEF, ... YZ) to jump to any round in one
-      tap; the last round is just Yy Zz (short rounds are fine).
-- [ ] Everyday Words levels: a switch in the top bar the kids use
-      themselves, each option shown as an example - "red" (little
-      letters, as today), "Red" (capital first letter), "Red bus."
-      (sentences). Any level any time, nothing to unlock. Rounds of 3
-      words or 3 sentences. No picture clues this phase.
-- [ ] Sentences: write ~9-12 short sentences built from the everyday
-      words, mixing tenses ("The red bus is big.", "I sat on a chair.").
-      They wrap onto however many writing lines gives the biggest
-      letters - 2 lines in landscape, 3 in portrait for the same
-      sentence - so this needs fit-to-card sizing with word wrap in
-      TraceLine (today it draws one line at a fixed size).
-- [ ] Writing lines under every guide: top line at Andika's ascender
-      height, a dashed middle line at x-height, a solid baseline.
-- [ ] Custom Word in the new frame: no level switch, round row or
-      Previous/Next - exactly what's typed is traced, capitals and full
-      stops included. The text box becomes a slim pill at the top of the
-      card. Same fit-to-card sizing and wrapping as sentences, so a name
-      or a whole sentence fits instead of running off the right edge.
+- [x] Alphabet walkthrough: one page per pair - the capital and
+      lower-case letter side by side on the same writing lines, captioned
+      "big A" / "little a" (TextItem `captions`, drawn by TraceLine under
+      each word). Rounds of Aa, Bb, Cc then a celebration; 9 round chips
+      (ABC ... YZ) in the top bar; the last round is just Yy Zz. Rounds
+      also apply to Everyday Words and Maths (numbered chips there). The
+      "This round" row sits above the card rather than inside its corner
+      as on the canvas, so it can never overlap a big guide. Tuned: the
+      gap between the two letters ended up small (a normal space plus
+      0.15em) - each letter has its own caption anyway, and a wider gap
+      made the pair much smaller in portrait, where width is the limit.
+- [x] Everyday Words levels: a segmented switch in the top bar, each
+      button an example ("red" / "Red" / "Red bus.") with the level's name
+      as its accessible label. Switching starts that level's first round.
+      In portrait the workbook title is hidden to make room. No picture
+      clues this phase.
+- [x] Sentences: 12, built from the everyday words and mixing tenses
+      ("The red bus is big.", "I sat on a chair.", "Dad will read me a
+      book."). `fitText` (trace-line/text-layout.ts) wraps them onto
+      however many lines gives the biggest letters, choosing balanced
+      lines rather than greedy ones - greedy left "big." alone on line 2,
+      and since the widest line limits the size, balanced lines are also
+      bigger. Their celebration says "You wrote 3 sentences!" and lists
+      them smaller, one per row; "This round" tiles are numbered rather
+      than holding whole sentences.
+- [x] Writing lines under every guide: ascender line, dashed x-height
+      line, solid baseline, measured from the real font (so they also fit
+      Cursive).
+- [x] Custom Word in the new frame: Home, title and Grown-ups (Cursive)
+      on top; a slim text pill with a clear button above the card; Undo,
+      Clear and stars below. It traces exactly what's typed and wraps
+      like sentences. The pill sits above the card rather than inside it.
+
+Also done as part of the frame, for every workbook: the big title and
+background blobs are on Home only; stars + a phrase replace the %; ink is
+one friendly blue (no red); line icons instead of emoji on the frame's
+buttons. Scoring had to change for the much bigger letters: the mask is
+now the filled letter area with a tolerance radius that scales with the
+font size (see CLAUDE.md). Complete the Picture and Connect the Dots keep
+their own fixed-size cards, centred in the frame - making them fill the
+screen too is a possible follow-up.
 
 ## Core tracing experience
 

@@ -13,8 +13,8 @@ import {
 } from '@angular/core';
 import { TracingResult } from '../trace-line/trace-line';
 
-// Kept in sync with TraceLine's ROW_HEIGHT so both components' trace-card
-// wrappers end up the same size.
+// Fixed picture height. (TraceLine used to share this row height; it now
+// grows to fill the screen frame, while pictures keep this size, centred.)
 const ROW_HEIGHT = 220;
 
 // A scribble only needs to cover roughly half the hole to count - this

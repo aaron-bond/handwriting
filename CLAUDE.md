@@ -71,22 +71,50 @@ architecture and the reasoning behind it.
 
 ## Screens and data model
 
-- `src/app/app.ts` - the root: background decoration, the `<h1>`, and
-  the screen switch. Owns the `cursive` preference signal (shared across
-  screens, not reset on navigation) and the free-text "Custom Word"
-  screen's own state.
+- `src/app/app.ts` - the root: the screen switch, plus (on Home only)
+  the background blobs and the `<h1>`. Owns the `cursive` preference
+  signal (shared across screens, not reset on navigation) and the
+  free-text "Custom Word" screen (a text pill above a wrapping
+  TraceLine).
+- **Screen frame** (from the kids' feedback that tracing wasted most of
+  the screen; designed first on the "Handwriting App UX" design canvas,
+  claude.ai/artifact/LEoFdurdoGtmqX8YaXjjLC): every activity screen is
+  `.screen` in `styles.css` - exactly one viewport tall, a slim
+  `.top-bar` (round Home button, title, picker, Grown-ups), a `.stage`
+  that the activity fills, and a `.bottom-bar` with big Undo/Clear
+  `.tool-button`s, `<app-stars>` in the middle and Previous/Next on the
+  right. Shared pieces: `stars/` (3 stars + phrase from a
+  `TracingResult`, replacing the "% traced" line; `starsFor` holds the
+  thresholds), `grown-ups/` (a quiet button opening a panel of projected
+  settings - Cursive lives there, out of the child's controls), `icon/`
+  (line-icon SVGs for the frame instead of emoji). `body` has no margin
+  so a full-height screen doesn't scroll.
 - `src/app/home/` - lists a tile per `Workbook` (from
   `src/app/workbook.ts`) plus a "Custom Word" tile. Purely presentational;
   emits which workbook/custom was picked.
-- `src/app/practice/` - the navigation shell for a workbook: title,
-  progress ("Word 3 of 10"), an item picker (tappable pills, jump to any
-  item), Previous/Next (bare arrow icons - the picker is the primary
-  navigation now), Undo, Clear, and a Cursive checkbox (only for text
-  items). Renders `<app-trace-line>`, `<app-picture-fill>` or
-  `<app-connect-dots>` depending on the current item's `kind` (plus a
-  "1 2 3 | A B C" label toggle for dots items).
+- `src/app/practice/` - a workbook on the screen frame. Renders
+  `<app-trace-line>`, `<app-picture-fill>` or `<app-connect-dots>`
+  depending on the current item's `kind` (plus a "1 2 3 | A B C" label
+  toggle for dots items). Two modes:
+  - **Rounds** (`workbook.rounds`: Alphabet, Everyday Words, Maths): items
+    come `ROUND_SIZE` (3) at a time. The top bar has a chip per round
+    (`roundLabel`, e.g. "ABC", else numbered); a "This round" row above
+    the card ticks items off once they've earned a star; Next on a
+    round's last item shows a celebration (the items with the best stars
+    each earned, then Again / on to the next round). Best scores live in
+    `bestCoverage` for this visit only - deliberately nothing is
+    remembered between visits, since it's built for repetition.
+  - Otherwise (shapes, pictures, dots): a plain item picker of pills.
+  - **Levels** (`workbook.levels`: Everyday Words): alternative item
+    lists switched from a top-bar segmented control whose buttons show an
+    example ("red" / "Red" / "Red bus.") rather than a name - the kids
+    pick it themselves, any level any time.
 - `src/app/workbook.ts` - `Workbook { id, title, icon, itemLabel, color,
-  items }`. `PracticeItem` is a union: `{kind:'text', value: string} |
+  items, rounds?, roundLabel?, levels? }`. Text items (`TextItem`) can
+  also carry a short `label` (the pair "A a" is "Aa"), `captions` (one
+  per word, drawn under it: "big A" / "little a") and `wrap` (sentences).
+  Alphabet is 26 one-pair items, capital and lower-case on one page so
+  they're always seen together. `PracticeItem` is a union: `{kind:'text', value: string, ...} |
   {kind:'shape', value: ShapeKind} | {kind:'picture', value:
   PictureKind} | {kind:'dots', value: DotsKind}`. `color` (`accent`/
   `accentDark`/`accentSoft`) is bound as CSS custom properties on that workbook's tile and practice screen, so
@@ -98,20 +126,38 @@ architecture and the reasoning behind it.
 ## The tracing/activity components
 
 **`src/app/trace-line/trace-line.ts`** - precision tracing (words,
-letters, sums, shapes, doodles). The core trick, used throughout: render
-the guide (text via `strokeText`, or a shape/doodle via Canvas path
-primitives) onto two extra off-screen canvases at different stroke
-widths, then read them back as `ImageData` to hit-test ink against:
+letters, sums, sentences, shapes, doodles).
 
-- A **wide "target" mask** (tolerance corridor) drives live green/red ink
-  colour while drawing - forgiving, since a child's pen control is
-  imprecise.
-- A **narrow "coverage" mask** (close to the letterform's true path)
-  drives the score. It has to be narrow: reusing the wide mask here would
-  compare pixel *areas*, and since ink is a thin line, even a perfect
-  trace could only ever fill a sliver of a wide corridor and would always
-  score low. Tolerance for real imprecision instead comes from a small
-  search radius against the ink (`hasInkNear`), not the mask's width.
+**Sizing.** The guide fills whatever box its parent gives it (`:host` is
+`flex: 1`; `MIN_HEIGHT` is only a fallback). Text goes through
+`fitText` (`text-layout.ts`, pure and unit-tested - it takes a
+`measure` function, since jsdom has no canvas): the largest font size
+(capped at `MAX_FONT_SIZE`) at which the text fits. With `wrap` it tries
+every line count and, for each, the *balanced* split whose widest line is
+narrowest - greedy filling left a lone "big." on line 2, and the widest
+line is what limits the size. Font metrics (ascender, x-height, descender)
+are measured from the real font, and each line gets school-style writing
+lines: ascender line, dashed x-height line, solid baseline. Single lines
+are centred; wrapped lines share a left edge, like writing on a page.
+`captions` are drawn under each word of a single line.
+
+**Scoring.** Render the guide onto an off-screen canvas as a coverage
+mask, read it back as `ImageData`, and check each (sampled) mask pixel
+for ink within a tolerance radius (`hasInkNear`):
+
+- Text: the mask is the *filled* letter area, and the radius scales with
+  the font size (`TEXT_TOLERANCE_EM`, about half a stem). The dashed
+  guide is each letter's outline, and at today's sizes a stem is far
+  wider than a pen line - a child traces down its middle, nowhere near
+  either edge, so an outline mask would score a good trace near zero.
+- Shapes/doodles: the guide is a thin outline, so the mask is that path
+  (`SHAPE_PATH_WIDTH`) with a small fixed radius. A wide mask here would
+  compare pixel *areas*, and a thin ink line could only ever fill a
+  sliver of it.
+
+Ink is one friendly blue (`INK_COLOR`) at a width that scales with the
+letters. It used to turn red off the letter, which read as "wrong" to the
+kids - the stars do the judging now.
 
 Score (`result`, a public read-only signal, `{coverage, message}`)
 recomputes itself on `pointerup` (not every `pointermove` - it walks
@@ -209,12 +255,15 @@ this the guide silently falls back to a system font on first paint.
 
 Soft pastel-blue base palette, Fredoka (headings) + Nunito (body) fonts,
 all as CSS custom properties in `src/styles.css`. Per-workbook accent
-colours (see above) cascade through the shared `.controls button` /
-`.feedback` / trace-card shadow rules. Home tiles and the tracing/picture
-card share the same rounded-card-with-soft-shadow treatment. A completed/
-high (>=80%) score gets a celebratory pop-in pill (`.feedback--celebrate`)
-with a bounce animation - reused as-is by `PictureFill` by fixing its
-completion coverage at exactly 100.
+colours (see above) cascade through the shared screen-frame rules
+(`.home-button`, `.tool-button`, `.next-button`, ...) and the trace-card
+shadow via `color-mix` on `--accent`. Home tiles and the tracing/picture
+card share the same rounded-card-with-soft-shadow treatment. Feedback is
+`<app-stars>`: 0-3 stars (20/50/80% coverage) and a short phrase; three
+stars bounce in. `PictureFill` and `ConnectDots` fix their completion
+coverage at exactly 100, so finishing either earns three stars. The
+frame's buttons use line icons (`<app-icon>`); emoji remain on Home tiles
+and the shape/picture pickers.
 
 ## Working conventions from this project
 
