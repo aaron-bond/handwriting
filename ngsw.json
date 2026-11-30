@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1794084336707,
+  "timestamp": 1796062835612,
   "index": "/handwriting/index.html",
   "assetGroups": [
     {
@@ -13,9 +13,9 @@
       "urls": [
         "/handwriting/favicon.ico",
         "/handwriting/index.html",
-        "/handwriting/main-SLPI3SEA.js",
+        "/handwriting/main-J6BWLP54.js",
         "/handwriting/manifest.webmanifest",
-        "/handwriting/styles-DUJUDKA2.css"
+        "/handwriting/styles-NVUNUQ3P.css"
       ],
       "patterns": []
     },
@@ -52,10 +52,10 @@
     "/handwriting/icons/icon-512x512.png": "96e3bc51c8e241532a20327232e05fa783d9290b",
     "/handwriting/icons/icon-72x72.png": "bd3090dd13ea704fcc2d389fe8cbaab982c15d54",
     "/handwriting/icons/icon-96x96.png": "cc5116c7ef30941604cfa22178acfbe65690f6a5",
-    "/handwriting/index.html": "b8da61ce2458d0d9f959d0581e144428b417cfb7",
-    "/handwriting/main-SLPI3SEA.js": "7ecb4fbd9ccdaffa8054b6421c6533bd21b0d02b",
+    "/handwriting/index.html": "7342c75060ab16a9e5d8c93513317d9067a44d08",
+    "/handwriting/main-J6BWLP54.js": "1cee4a3c1c4a1b7c9e8167d22150131418515813",
     "/handwriting/manifest.webmanifest": "6640edb30905bd89c0da87ba8c170e42225dcf60",
-    "/handwriting/styles-DUJUDKA2.css": "dd6fc3b9b5cd218bb7c9f98b2a8274374a4e942c"
+    "/handwriting/styles-NVUNUQ3P.css": "93562686d06b0306b0dd59862509e4e2d6c4ea11"
   },
   "navigationUrls": [
     {
