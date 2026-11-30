@@ -11,10 +11,26 @@ import {
   viewChild,
 } from '@angular/core';
 
-// Fixed height for the practice row; width tracks the container so the
-// canvases can be reflowed (and redrawn crisply) on resize/orientation change.
-const ROW_HEIGHT = 220;
-const BASELINE_RATIO = 0.7; // where the text baseline sits within the row
+import { TextLayout, fitText } from './text-layout';
+
+// The guide fills whatever box the card gives it (see text-layout.ts) -
+// the kids found the old fixed 220px strip wasted most of a tablet
+// screen. This is only the fallback height before layout gives it one.
+const MIN_HEIGHT = 220;
+// Inner margin between the card's edge and the guide.
+const PADDING = 24;
+// Big enough to fill a tablet card with one short word, small enough
+// that "a" alone doesn't become a 600px blob.
+const MAX_FONT_SIZE = 360;
+// Gap between writing lines, as a fraction of the font size, on top of
+// the letters' own ascent + descent.
+const LINE_GAP = 0.32;
+// Captions ("big A", "little a") sit under each word; this much room is
+// kept for them below the letters.
+const CAPTION_BAND = 56;
+// Extra space between captioned words, so a letter pair reads as two
+// separate letters rather than a two-letter word.
+const CAPTIONED_WORD_GAP = 1.2;
 
 // "Andika" is a literacy font (designed for beginning readers) - plain,
 // single-story "a", no stylistic flourish. Playwrite GB S was tried first
@@ -29,28 +45,24 @@ const PRINT_FONT = '"Andika", sans-serif';
 // strokes. Dancing Script isn't curriculum-accurate but reads as genuinely
 // connected cursive, which is the point of the toggle.
 const CURSIVE_FONT = '"Dancing Script", cursive';
-// Dancing Script's x-height is much smaller relative to its em box than
-// Playwrite GB S's, so it needs a size boost to read at a comparable scale.
-const CURSIVE_SIZE_MULTIPLIER = 1.4;
 
-// Width of the invisible "tolerance corridor" stroked along the guide
-// letterforms, used to judge whether ink landed on the letter (the live
-// green/red ink colour). Generous, since a child's pen control is
-// imprecise - this is a forgiving "are you roughly on the letter" test.
-const TARGET_TOLERANCE_WIDTH = 32;
-// A second, thin mask tracing the letterform's true path (not a wide
-// corridor) - coverage asks "did ink pass near each point of the actual
-// path", so the mask itself just needs to mark that path; making it wide
-// would compare pixel AREAS instead (mask vs. ink), and since ink is a
-// thin line, even a perfect trace could then only ever fill a sliver of a
-// wide corridor's area and would always score low.
-const COVERAGE_PATH_WIDTH = 8;
-// How far from each point on that path to look for ink - this, not the
-// mask width, is what makes coverage forgiving of a child's imprecision.
-const COVERAGE_TOLERANCE_RADIUS = 8;
+// Shapes and doodles: the guide is a thin outline, so coverage asks "did
+// ink pass near each point of the outline" - the mask just marks that
+// path, and the search radius (in backing-store pixels) is what forgives
+// imprecision.
+const SHAPE_PATH_WIDTH = 8;
+const SHAPE_TOLERANCE_RADIUS = 8;
+// Text: the dashed guide is each letter's OUTLINE, and at today's sizes a
+// stem is far wider than a pen line - a child traces down the middle of
+// it, nowhere near either edge. So the text mask is the filled letter
+// area instead, and ink "covers" a point inside a letter if it passes
+// within roughly half a stem's width of it. Stem width scales with the
+// font size, so the radius does too.
+const TEXT_TOLERANCE_EM = 0.07;
+const MIN_TEXT_TOLERANCE = 6; // CSS px, for small text
 // Coverage scan reads every Nth backing-store pixel rather than all of
-// them - it only runs on a button click, but there's no need to walk
-// every pixel to get a representative percentage.
+// them - there's no need to walk every pixel to get a representative
+// percentage.
 const COVERAGE_SAMPLE_STRIDE = 4;
 // Each undo step snapshots the whole ink canvas (getImageData), which at
 // device pixel ratio can be a few MB - cap the history so a child who
@@ -58,12 +70,17 @@ const COVERAGE_SAMPLE_STRIDE = 4;
 // grow this unboundedly.
 const MAX_UNDO_STEPS = 25;
 
-const ON_TARGET_COLOR = '#16a34a';
-const OFF_TARGET_COLOR = '#dc2626';
+// One friendly crayon colour. Ink used to turn red off the letter, which
+// read as "wrong" to the kids; the stars after each stroke do the judging.
+const INK_COLOR = '#339af0';
+const GUIDE_COLOR = '#94a3b8';
+const CAPTION_COLOR = '#868e96';
 
-interface GuideFont {
-  fontSpec: string;
-  isCursive: boolean;
+// Font-relative vertical metrics, measured from the real font (in em).
+interface FontMetrics {
+  ascent: number; // top of tall letters (ascenders, capitals)
+  xHeight: number; // top of short lower-case letters
+  descent: number; // bottom of g, p, y
 }
 
 export type ShapeKind =
@@ -94,8 +111,14 @@ export class TraceLine {
   // when set, since a guide is either a word or a shape, never both.
   readonly text = input<string>('');
   readonly shape = input<ShapeKind | null>(null);
-  readonly fontSize = input(120);
   readonly cursive = input(false);
+  // Let long text (a sentence) break onto several writing lines when that
+  // makes the letters bigger. Off by default: a sum or a letter pair must
+  // stay on one line.
+  readonly wrap = input(false);
+  // Optional label under each space-separated word, e.g. ["big A",
+  // "little a"] for "A a". Only used when the text stays on one line.
+  readonly captions = input<readonly string[] | null>(null);
 
   private readonly container = viewChild.required<ElementRef<HTMLDivElement>>('container');
   private readonly guideCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('guide');
@@ -105,12 +128,14 @@ export class TraceLine {
   private drawing = false;
   private lastX = 0;
   private lastY = 0;
+  // Ink line width, scaled with the guide - a 4px line looks lost inside
+  // a 300px letter.
+  private inkWidth = 4;
+  // Backing-store pixels: how far from a mask point to look for ink.
+  private toleranceRadius = SHAPE_TOLERANCE_RADIUS;
 
-  // Off-screen canvases holding the guide masks - never added to the DOM,
-  // only read back as pixel data. See TARGET_TOLERANCE_WIDTH/
-  // COVERAGE_PATH_WIDTH above for why there are two.
-  private readonly targetCanvas = document.createElement('canvas');
-  private targetMask?: ImageData;
+  // Off-screen canvas holding the coverage mask - never added to the DOM,
+  // only read back as pixel data.
   private readonly coverageCanvas = document.createElement('canvas');
   private coverageMask?: ImageData;
 
@@ -129,7 +154,7 @@ export class TraceLine {
   readonly canUndo = computed(() => this.undoStack().length > 0);
 
   constructor() {
-    // Canvas backing size depends on the container's rendered width, which
+    // Canvas backing size depends on the container's rendered size, which
     // isn't known until after the first render.
     afterNextRender(() => {
       const container = this.container().nativeElement;
@@ -143,8 +168,9 @@ export class TraceLine {
     effect(() => {
       this.text();
       this.shape();
-      this.fontSize();
       this.cursive();
+      this.wrap();
+      this.captions();
       // A previous score describes the old guide, not this one.
       this._result.set(null);
       this.drawGuide();
@@ -162,35 +188,40 @@ export class TraceLine {
     return ctx;
   }
 
-  private currentFont(): GuideFont {
-    const isCursive = this.cursive();
-    const fontFamily = isCursive ? CURSIVE_FONT : PRINT_FONT;
-    const size = isCursive ? this.fontSize() * CURSIVE_SIZE_MULTIPLIER : this.fontSize();
-    return { fontSpec: `${size}px ${fontFamily}`, isCursive };
+  private fontFamily(): string {
+    return this.cursive() ? CURSIVE_FONT : PRINT_FONT;
   }
 
-  // Positions and strokes `text` identically on any context - used for both
-  // the visible dashed guide and the invisible tolerance-corridor mask, so
-  // the two always stay aligned regardless of font/size/cursive.
-  private strokeGuideText(ctx: CanvasRenderingContext2D, baselineY: number, font: GuideFont): void {
-    ctx.font = font.fontSpec;
+  private setFont(ctx: CanvasRenderingContext2D, size: number): void {
+    ctx.font = `${size}px ${this.fontFamily()}`;
     ctx.textBaseline = 'alphabetic';
-    ctx.letterSpacing = font.isCursive ? '4px' : '0px';
-    ctx.strokeText(this.text(), 24, baselineY);
+    // Scaled with the size, so measuring at one size and drawing at
+    // another stays consistent.
+    ctx.letterSpacing = this.cursive() ? `${size * 0.03}px` : '0px';
   }
 
-  // Plots and strokes a shape centred in the ROW_HEIGHT box - the shape
-  // equivalent of strokeGuideText, used identically for the visible guide
-  // and both hit-testing masks. The simple shapes are one subpath each;
+  // Measured from the real font rather than guessed, so the writing lines
+  // sit right for either font.
+  private measureMetrics(ctx: CanvasRenderingContext2D): FontMetrics {
+    const ref = 100;
+    this.setFont(ctx, ref);
+    const ascent = Math.max(...['H', 'd', 'l', 'k'].map((c) => ctx.measureText(c).actualBoundingBoxAscent));
+    const xHeight = ctx.measureText('x').actualBoundingBoxAscent;
+    const descent = Math.max(...['g', 'p', 'y'].map((c) => ctx.measureText(c).actualBoundingBoxDescent));
+    return { ascent: ascent / ref, xHeight: xHeight / ref, descent: descent / ref };
+  }
+
+  // Plots and strokes a shape centred in the card - used identically for
+  // the visible guide and the coverage mask. The simple shapes are one subpath each;
   // the doodles (face, sun, tree, house) are a handful of independently
   // stroked pieces - stroking each piece separately (rather than one
   // path with several disconnected subpaths) avoids needing to reason
   // about which canvas calls implicitly draw a connecting line between
   // pieces and which don't.
-  private strokeGuideShape(ctx: CanvasRenderingContext2D, shape: ShapeKind, width: number): void {
+  private strokeGuideShape(ctx: CanvasRenderingContext2D, shape: ShapeKind, width: number, height: number): void {
     const cx = width / 2;
-    const cy = ROW_HEIGHT / 2;
-    const size = Math.min(width, ROW_HEIGHT) * 0.7;
+    const cy = height / 2;
+    const size = Math.min(width, height) * 0.7;
     const piece = (draw: () => void) => {
       ctx.beginPath();
       draw();
@@ -282,117 +313,161 @@ export class TraceLine {
   }
 
   private drawGuide(): void {
-    const width = this.container().nativeElement.clientWidth;
+    const container = this.container().nativeElement;
+    const width = container.clientWidth;
     if (width === 0) return;
-
-    const guide = this.guideCanvas();
-    const ink = this.inkCanvas();
+    const height = Math.max(container.clientHeight, MIN_HEIGHT);
 
     // Keep the ink canvas's backing store in sync with the guide canvas so
     // strokes stay aligned after a resize (this clears in-progress ink,
     // which is an acceptable trade-off for a resize/orientation change).
-    this.sizeCanvas(ink.nativeElement, width, ROW_HEIGHT);
+    this.sizeCanvas(this.inkCanvas().nativeElement, width, height);
     // Old snapshots are the wrong size once the backing store above has
     // been resized, and stale either way once the guide itself changes.
     this.undoStack.set([]);
 
-    const ctx = this.sizeCanvas(guide.nativeElement, width, ROW_HEIGHT);
-    ctx.clearRect(0, 0, width, ROW_HEIGHT);
+    const ctx = this.sizeCanvas(this.guideCanvas().nativeElement, width, height);
+    ctx.clearRect(0, 0, width, height);
+    const dpr = window.devicePixelRatio || 1;
 
     const shape = this.shape();
     if (shape) {
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = GUIDE_COLOR;
       ctx.lineWidth = 3;
       ctx.setLineDash([8, 8]);
-      this.strokeGuideShape(ctx, shape, width);
-
-      const draw = (c: CanvasRenderingContext2D) => this.strokeGuideShape(c, shape, width);
-      this.targetMask = this.strokeMask(this.targetCanvas, width, TARGET_TOLERANCE_WIDTH, draw);
-      this.coverageMask = this.strokeMask(this.coverageCanvas, width, COVERAGE_PATH_WIDTH, draw);
+      this.strokeGuideShape(ctx, shape, width, height);
+      this.inkWidth = 5;
+      this.toleranceRadius = SHAPE_TOLERANCE_RADIUS;
+      this.coverageMask = this.drawMask(width, height, (c) => {
+        c.lineWidth = SHAPE_PATH_WIDTH;
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+        this.strokeGuideShape(c, shape, width, height);
+      });
       return;
     }
 
-    const baselineY = ROW_HEIGHT * BASELINE_RATIO;
-    const font = this.currentFont();
+    const metrics = this.measureMetrics(ctx);
+    const layout = this.layoutText(ctx, metrics, width, height);
+    const captions = this.activeCaptions(layout);
+    const size = layout.fontSize;
 
-    // Set the font before measuring, so the x-height (and hence the midline)
-    // reflects the font actually in use rather than a guessed ratio.
-    ctx.font = font.fontSpec;
-    ctx.textBaseline = 'alphabetic';
+    // Each line's baseline: the block of lines (plus caption room) is
+    // centred vertically; the lines are left-aligned within a block that
+    // is itself centred horizontally, like writing on a page.
+    const pitch = (metrics.ascent + metrics.descent + LINE_GAP) * size;
+    const blockHeight = layout.lines.length * pitch + (captions ? CAPTION_BAND : 0);
+    const blockWidth = Math.max(0, ...layout.lines.map((line) => line.width));
+    const top = (height - blockHeight) / 2 + (LINE_GAP / 2) * size;
+    const left = (width - blockWidth) / 2;
+    const placed = layout.lines.map((line, i) => ({
+      line,
+      baseline: top + i * pitch + metrics.ascent * size,
+      // A single line is centred on its own; wrapped lines share the
+      // block's left edge.
+      x: layout.lines.length === 1 ? (width - line.width) / 2 : left,
+    }));
 
-    // "x" is a lowercase letter with no ascender/descender, so its own
-    // bounding-box ascent is a direct measurement of this font's x-height.
-    const xHeight = ctx.measureText('x').actualBoundingBoxAscent;
-    const midlineY = baselineY - xHeight;
+    for (const { baseline } of placed) this.drawWritingLines(ctx, width, baseline, metrics, size);
 
-    // Baseline rule, for orientation.
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.moveTo(0, baselineY);
-    ctx.lineTo(width, baselineY);
-    ctx.stroke();
+    // Dashed outline letters to trace over.
+    this.setFont(ctx, size);
+    ctx.strokeStyle = GUIDE_COLOR;
+    ctx.lineWidth = Math.max(2, size / 90);
+    ctx.setLineDash([Math.max(6, size / 22), Math.max(6, size / 24)]);
+    for (const { line, baseline, x } of placed) {
+      for (const word of line.words) ctx.strokeText(word.text, x + word.x, baseline);
+    }
 
-    // Mid-height (x-height) guide line, marking where lowercase letters
-    // without ascenders should top out.
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(0, midlineY);
-    ctx.lineTo(width, midlineY);
-    ctx.stroke();
-
-    // Dashed guide text to trace over.
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([6, 6]);
-    this.strokeGuideText(ctx, baselineY, font);
+    if (captions) {
+      const { line, baseline, x } = placed[0];
+      ctx.font = `600 ${Math.round(Math.min(30, Math.max(18, size * 0.1)))}px Fredoka, Nunito, sans-serif`;
+      ctx.fillStyle = CAPTION_COLOR;
+      ctx.textAlign = 'center';
+      ctx.letterSpacing = '0px';
+      line.words.forEach((word, i) => {
+        ctx.fillText(captions[i], x + word.x + word.width / 2, baseline + metrics.descent * size + CAPTION_BAND * 0.6);
+      });
+      ctx.textAlign = 'start';
+    }
 
     // Unlike DOM text, drawing to a canvas never triggers the browser to
     // fetch a @font-face - it just silently falls back. Kick the load off
-    // explicitly and redraw once the real glyphs are available. (Both fonts
-    // are webfonts now, so this applies regardless of print/cursive.)
-    if (!document.fonts.check(font.fontSpec)) {
-      document.fonts.load(font.fontSpec).then(() => this.drawGuide());
+    // explicitly and redraw once the real glyphs are available.
+    const fontSpec = `${size}px ${this.fontFamily()}`;
+    if (!document.fonts.check(fontSpec)) {
+      document.fonts.load(fontSpec).then(() => this.drawGuide());
     }
 
-    const drawText = (c: CanvasRenderingContext2D) => this.strokeGuideText(c, baselineY, font);
-    this.targetMask = this.strokeMask(this.targetCanvas, width, TARGET_TOLERANCE_WIDTH, drawText);
-    this.coverageMask = this.strokeMask(this.coverageCanvas, width, COVERAGE_PATH_WIDTH, drawText);
+    this.inkWidth = Math.min(16, Math.max(4, size / 26));
+    this.toleranceRadius = Math.round(Math.max(MIN_TEXT_TOLERANCE, size * TEXT_TOLERANCE_EM) * dpr);
+    this.coverageMask = this.drawMask(width, height, (c) => {
+      this.setFont(c, size);
+      for (const { line, baseline, x } of placed) {
+        for (const word of line.words) c.fillText(word.text, x + word.x, baseline);
+      }
+    });
   }
 
-  // Renders the guide (text or shape, via `draw`) off-screen with a thick
-  // solid stroke of the given width, and returns the resulting pixel data
-  // for hit-testing.
-  private strokeMask(
-    canvas: HTMLCanvasElement,
+  private layoutText(ctx: CanvasRenderingContext2D, metrics: FontMetrics, width: number, height: number): TextLayout {
+    const ref = 100;
+    this.setFont(ctx, ref);
+    const measure = (s: string) => ctx.measureText(s).width / ref;
+    const captioned = (this.captions()?.length ?? 0) > 0;
+    return fitText(
+      this.text(),
+      measure,
+      { width: width - 2 * PADDING, height: height - 2 * PADDING - (captioned ? CAPTION_BAND : 0) },
+      {
+        wrap: this.wrap(),
+        lineHeight: metrics.ascent + metrics.descent + LINE_GAP,
+        extraWordGap: captioned ? CAPTIONED_WORD_GAP : 0,
+        maxFontSize: MAX_FONT_SIZE,
+      },
+    );
+  }
+
+  // Captions only make sense when they line up one-to-one with the words
+  // of a single line.
+  private activeCaptions(layout: TextLayout): readonly string[] | null {
+    const captions = this.captions();
+    if (!captions || layout.lines.length !== 1) return null;
+    return captions.length === layout.lines[0].words.length ? captions : null;
+  }
+
+  // Top line at ascender height, a dashed middle line at x-height and a
+  // solid baseline - like school handwriting paper.
+  private drawWritingLines(
+    ctx: CanvasRenderingContext2D,
     width: number,
-    lineWidth: number,
-    draw: (ctx: CanvasRenderingContext2D) => void,
-  ): ImageData {
-    const ctx = this.sizeCanvas(canvas, width, ROW_HEIGHT);
-    ctx.clearRect(0, 0, width, ROW_HEIGHT);
-    ctx.lineWidth = lineWidth;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.setLineDash([]);
-    draw(ctx);
-    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+    baseline: number,
+    metrics: FontMetrics,
+    size: number,
+  ): void {
+    const rule = (y: number, color: string, lineWidth: number, dash: number[]) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(PADDING, y);
+      ctx.lineTo(width - PADDING, y);
+      ctx.stroke();
+    };
+    rule(baseline - metrics.ascent * size, '#e9ecef', 2, [6, 8]);
+    rule(baseline - metrics.xHeight * size, '#dee2e6', 2, [6, 8]);
+    rule(baseline, GUIDE_COLOR, 3, []);
   }
 
-  // Converts CSS-pixel coordinates (as used by pointer events) to the
-  // DPR-scaled backing-store index of the cached target mask.
-  private isOnTarget(cssX: number, cssY: number): boolean {
-    const mask = this.targetMask;
-    if (!mask) return false;
-    const dpr = window.devicePixelRatio || 1;
-    const x = Math.round(cssX * dpr);
-    const y = Math.round(cssY * dpr);
-    if (x < 0 || y < 0 || x >= mask.width || y >= mask.height) return false;
-    const alphaIndex = (y * mask.width + x) * 4 + 3;
-    return mask.data[alphaIndex] > 0;
+  // Renders the guide's coverage mask off-screen and returns its pixel
+  // data for scoring.
+  private drawMask(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): ImageData {
+    const ctx = this.sizeCanvas(this.coverageCanvas, width, height);
+    ctx.clearRect(0, 0, width, height);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = '#000';
+    draw(ctx);
+    return ctx.getImageData(0, 0, this.coverageCanvas.width, this.coverageCanvas.height);
   }
 
   private inkContext(): CanvasRenderingContext2D {
@@ -427,10 +502,11 @@ export class TraceLine {
     const { x, y } = this.pointerPosition(event);
     const ctx = this.inkContext();
 
+    // A pen's pressure varies the line a little around the base width.
     const isPen = event.pointerType === 'pen';
-    const width = isPen ? Math.max(1.5, event.pressure * 8) : 4;
+    const width = isPen ? this.inkWidth * Math.min(1.5, Math.max(0.5, event.pressure * 2)) : this.inkWidth;
 
-    ctx.strokeStyle = this.isOnTarget(x, y) ? ON_TARGET_COLOR : OFF_TARGET_COLOR;
+    ctx.strokeStyle = INK_COLOR;
     ctx.lineWidth = width;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -470,20 +546,20 @@ export class TraceLine {
     // The bottom-most snapshot is always the blank canvas (taken before
     // the first stroke) - undoing back to it is exactly what clear()
     // does, so match its "no message yet" state rather than computing
-    // and showing a "0% traced" result nobody asked for.
+    // and showing a "0%" result nobody asked for.
     this._result.set(remaining.length === 0 ? null : this.computeResult());
   }
 
   // Whether any ink pixel exists within `radius` of (x, y) - a cheap stand-in
   // for "dilate the ink, then compare", so coverage tolerates a child's pen
-  // wandering a bit off the true path without needing the path mask itself
-  // to be as wide as that tolerance (see COVERAGE_PATH_WIDTH above).
+  // wandering a bit off the true path.
   private hasInkNear(ink: ImageData, x: number, y: number, radius: number): boolean {
-    const step = 2;
+    const step = Math.max(2, Math.floor(radius / 6));
     for (let dy = -radius; dy <= radius; dy += step) {
       const ny = y + dy;
       if (ny < 0 || ny >= ink.height) continue;
       for (let dx = -radius; dx <= radius; dx += step) {
+        if (dx * dx + dy * dy > radius * radius) continue;
         const nx = x + dx;
         if (nx < 0 || nx >= ink.width) continue;
         if (ink.data[(ny * ink.width + nx) * 4 + 3] > 0) return true;
@@ -492,11 +568,11 @@ export class TraceLine {
     return false;
   }
 
-  // Scans the (narrow) coverage mask against the accumulated ink and
-  // reports what fraction of the guide letters actually got traced over.
+  // Scans the coverage mask against the accumulated ink and reports what
+  // fraction of the guide actually got traced over.
   private computeResult(): TracingResult {
     const mask = this.coverageMask;
-    if (!mask) return { coverage: 0, message: "Couldn't check yet - try again." };
+    if (!mask) return { coverage: 0, message: 'Trace over the dashed lines' };
 
     const inkCanvas = this.inkCanvas().nativeElement;
     const ink = this.inkContext().getImageData(0, 0, inkCanvas.width, inkCanvas.height);
@@ -508,14 +584,21 @@ export class TraceLine {
         const alphaIndex = (y * mask.width + x) * 4 + 3;
         if (mask.data[alphaIndex] > 0) {
           targetPixels++;
-          if (this.hasInkNear(ink, x, y, COVERAGE_TOLERANCE_RADIUS)) coveredPixels++;
+          if (this.hasInkNear(ink, x, y, this.toleranceRadius)) coveredPixels++;
         }
       }
     }
 
     const coverage = targetPixels === 0 ? 0 : Math.round((coveredPixels / targetPixels) * 100);
-    if (coverage >= 80) return { coverage, message: `Great tracing! ${coverage}% traced.` };
-    if (coverage >= 50) return { coverage, message: `Good try - ${coverage}% traced. Fill in the gaps!` };
-    return { coverage, message: `${coverage}% traced - trace over the dashed lines.` };
+    return { coverage, message: tracingMessage(coverage) };
   }
+}
+
+// Short, encouraging phrases to go with the stars (see starsFor in
+// stars.ts for the matching thresholds).
+export function tracingMessage(coverage: number): string {
+  if (coverage >= 80) return 'Great tracing!';
+  if (coverage >= 50) return 'Nearly there!';
+  if (coverage >= 20) return 'Keep going!';
+  return 'Trace over the dashed lines';
 }
