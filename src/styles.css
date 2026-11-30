@@ -134,6 +134,10 @@ h3 {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  /* "safe": if the activity is taller than the stage (a phone held
+     sideways), align to the top so it can scroll, rather than centring
+     it and cutting off its top. */
+  justify-content: safe center;
 }
 
 .bottom-bar {
@@ -270,4 +274,110 @@ h3 {
 .setting input {
   width: 20px;
   height: 20px;
+}
+
+/* ---- Compact frame: phones ----
+   The frame above is sized for a tablet. On a phone (narrow in portrait,
+   short in landscape) its fixed sizes add up to more than the screen, so
+   everything shrinks: smaller buttons, icon-only Undo/Clear, tighter
+   gaps. Not the main target, but it should still work cleanly. */
+@media (max-width: 600px), (max-height: 600px) {
+  .screen {
+    gap: 10px;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .top-bar {
+    min-height: 48px;
+    gap: 8px;
+  }
+
+  .home-button {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .screen-title {
+    display: none;
+  }
+
+  /* Fixed-size activities (Connect the Dots is 460px tall) can be taller
+     than a phone held sideways: scroll rather than overlap the bars. */
+  .stage {
+    overflow-y: auto;
+  }
+
+  .screen .trace-card {
+    padding: 10px;
+    border-radius: 20px;
+  }
+
+  .bottom-bar {
+    height: 64px;
+    gap: 8px;
+  }
+
+  .tool-button {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    font-size: 0; /* icon only - the label text is still read out */
+    gap: 0;
+  }
+
+  .tool-button app-icon {
+    font-size: 26px;
+  }
+
+  .back-button {
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+  }
+
+  .next-button,
+  .again-button {
+    height: 56px;
+    padding: 0 18px;
+    gap: 8px;
+    font-size: 18px;
+  }
+
+  .next-button--glow {
+    box-shadow:
+      0 0 0 5px var(--accent-soft, var(--color-primary-soft)),
+      0 4px 12px color-mix(in srgb, var(--accent, var(--color-primary)) 40%, transparent);
+  }
+}
+
+/* The narrowest phones: Next/Again become round icon buttons and the
+   phrase under the stars goes (the stars stay). Labels stay readable to
+   screen readers. */
+@media (max-width: 440px) {
+  .next-button,
+  .again-button {
+    width: 56px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .bottom-bar app-stars .phrase {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

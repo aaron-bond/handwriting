@@ -62,3 +62,16 @@ svg {
   box-shadow: 0 10px 30px rgba(43, 58, 74, 0.18);
   animation: pop-in 0.15s ease;
 }
+
+@media (max-width: 600px), (max-height: 600px) {
+  .grown-ups-button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .label {
+    display: none;
+  }
+}

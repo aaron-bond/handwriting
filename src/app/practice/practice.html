@@ -154,7 +154,7 @@
     @if (celebrating()) {
       <button type="button" class="again-button" (click)="again()">
         <app-icon name="again" />
-        Again
+        <span class="button-label">Again</span>
       </button>
       <span class="bottom-bar-message">Again, or try the next {{ itemsName() }}?</span>
     } @else {
@@ -180,7 +180,7 @@
       (click)="next()"
       [disabled]="!canGoNext()"
     >
-      {{ celebrating() ? nextRoundLabel() : 'Next' }}
+      <span class="button-label">{{ celebrating() ? nextRoundLabel() : 'Next' }}</span>
       <app-icon name="next" />
     </button>
   </div>

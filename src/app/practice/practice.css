@@ -247,3 +247,68 @@
     display: none;
   }
 }
+
+@media (max-width: 600px), (max-height: 600px) {
+  .picker-pill,
+  .segmented button {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 15px;
+  }
+
+  .picker-pill--round {
+    min-width: 44px;
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+
+  .segmented--levels button {
+    font-size: 16px;
+  }
+
+  .round-row {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .round-row-label {
+    display: none;
+  }
+
+  .round-tile {
+    height: 36px;
+    min-width: 44px;
+    padding: 0 10px;
+    border-width: 2px;
+    border-radius: 11px;
+    font-size: 17px;
+  }
+
+  .round-tick {
+    top: -8px;
+    right: -8px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .celebration {
+    gap: 12px;
+  }
+
+  .celebration-items {
+    gap: 12px 28px;
+  }
+
+  .celebration-text {
+    -webkit-text-stroke: 8px #e9ecef;
+  }
+
+  .celebration-stars svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .bottom-bar-message {
+    font-size: 15px;
+  }
+}

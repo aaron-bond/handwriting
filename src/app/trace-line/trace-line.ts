@@ -316,7 +316,10 @@ export class TraceLine {
     const container = this.container().nativeElement;
     const width = container.clientWidth;
     if (width === 0) return;
-    const height = Math.max(container.clientHeight, MIN_HEIGHT);
+    // The real height whenever layout has given one - on a phone held
+    // sideways it can be well under MIN_HEIGHT, and forcing the minimum
+    // would draw past the card's edge.
+    const height = container.clientHeight > 0 ? container.clientHeight : MIN_HEIGHT;
 
     // Keep the ink canvas's backing store in sync with the guide canvas so
     // strokes stay aligned after a resize (this clears in-progress ink,

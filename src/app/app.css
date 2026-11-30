@@ -159,3 +159,26 @@ h1 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+@media (max-width: 600px), (max-height: 600px) {
+  .word-input {
+    height: 44px;
+    margin-bottom: 10px;
+    padding-left: 14px;
+  }
+
+  .word-input input {
+    font-size: 18px;
+  }
+
+  .word-input-clear {
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
+  }
+
+  /* Matches the compact Undo + Clear, so the stars stay centred. */
+  .bottom-bar-balance {
+    width: 120px;
+  }
+}

@@ -46,3 +46,15 @@ svg.earned {
     transform: scale(1);
   }
 }
+
+@media (max-width: 600px), (max-height: 600px) {
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .phrase {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+}

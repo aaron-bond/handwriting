@@ -88,7 +88,13 @@ architecture and the reasoning behind it.
   thresholds), `grown-ups/` (a quiet button opening a panel of projected
   settings - Cursive lives there, out of the child's controls), `icon/`
   (line-icon SVGs for the frame instead of emoji). `body` has no margin
-  so a full-height screen doesn't scroll.
+  so a full-height screen doesn't scroll. The frame is sized for a
+  tablet; a compact variant (`max-width: 600px` or `max-height: 600px`,
+  in each component's CSS) shrinks everything for phones - icon-only
+  Undo/Clear, no title, smaller stars and tiles - and below 440px wide
+  Next/Again become icon-only and the stars lose their phrase (labels
+  stay for screen readers). The stage scrolls (`justify-content: safe
+  center`) when a fixed-size activity is taller than it.
 - `src/app/home/` - lists a tile per `Workbook` (from
   `src/app/workbook.ts`) plus a "Custom Word" tile. Purely presentational;
   emits which workbook/custom was picked.
