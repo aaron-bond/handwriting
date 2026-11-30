@@ -266,6 +266,17 @@ screen too is a possible follow-up.
       Files rather than Photos - Web Share (`navigator.share` with a
       file) would offer "Save Image" there, worth adding if parents ask.
 
+- [x] "Jotter" free-writing page (requested): a lined page, no guide
+  letters and no scoring. Each row is a top line, a lighter dashed
+  middle line (where lower-case letters reach) and a darker baseline,
+  with a gap under it for the tails of g/p/y - the top line is lighter
+  than the baseline so the rows read as units, not a stack of identical
+  lines. Big/medium/small line sizes (buttons show "Aa" at each size,
+  so the kids can pick); changing size clears the page, since the old
+  writing wouldn't line up with the new lines. Undo/Clear as elsewhere.
+  `Jotter` owns its own screen (like `Practice`); `ruledRows` is the
+  pure, tested layout.
+
 ## Visual design
 
 - [x] Give the app a soft, child-friendly aesthetic — it's currently

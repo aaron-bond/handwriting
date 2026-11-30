@@ -26,4 +26,17 @@
     <span class="tile-title">Custom Word</span>
     <span class="tile-meta">Type your own</span>
   </button>
+
+  <button
+    type="button"
+    class="tile"
+    [style.--accent]="jotterColor.accent"
+    [style.--accent-dark]="jotterColor.accentDark"
+    [style.--accent-soft]="jotterColor.accentSoft"
+    (click)="selectJotter.emit()"
+  >
+    <span class="tile-icon">📒</span>
+    <span class="tile-title">Jotter</span>
+    <span class="tile-meta">Write anything</span>
+  </button>
 </div>

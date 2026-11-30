@@ -1,0 +1,83 @@
+:host {
+  display: contents;
+}
+
+.jotter-card {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.paper {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  overflow: hidden;
+}
+
+.lines,
+.ink {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+.ink {
+  touch-action: none;
+}
+
+.line-sizes {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.line-size {
+  height: 40px;
+  min-width: 48px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  font-family: 'Andika', var(--font-body);
+  color: #7b8a99;
+  cursor: pointer;
+}
+
+.line-size--big {
+  font-size: 24px;
+}
+
+.line-size--medium {
+  font-size: 18px;
+}
+
+.line-size--small {
+  font-size: 13px;
+}
+
+.line-size--active {
+  background: var(--accent);
+  color: #fff;
+}
+
+@media (max-width: 600px), (max-height: 600px) {
+  .line-size {
+    height: 36px;
+    min-width: 40px;
+    padding: 0 8px;
+  }
+
+  .line-size--big {
+    font-size: 20px;
+  }
+
+  .line-size--medium {
+    font-size: 16px;
+  }
+}

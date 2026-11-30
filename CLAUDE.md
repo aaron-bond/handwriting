@@ -16,7 +16,7 @@ architecture and the reasoning behind it.
 - Angular 22, standalone components only (no NgModules), signals for all
   state, Vitest for unit tests (via `@angular/build:unit-test`).
 - No router. Navigation is a plain signal on `App` (`'home' | 'custom' |
-  'workbook'`) switched with `@switch`. Deliberate: at this app's size (a
+  'jotter' | 'workbook'`) switched with `@switch`. Deliberate: at this app's size (a
   handful of screens), pulling in `@angular/router` would mean dealing
   with GitHub Pages' static-hosting deep-link problem (a refresh on a
   sub-route 404s without hash routing or a 404.html trick) for no real
@@ -115,6 +115,11 @@ architecture and the reasoning behind it.
     lists switched from a top-bar segmented control whose buttons show an
     example ("red" / "Red" / "Red bus.") rather than a name - the kids
     pick it themselves, any level any time.
+- `src/app/jotter/` - free writing on lined paper (no guide, no
+  scoring): rows of top line / lighter dashed midline / baseline from
+  `ruledRows` (pure, tested), sized by a Big/Medium/Small switch in the
+  top bar, with the same snapshot Undo and Clear as TraceLine. A screen
+  of its own on `App` (`'jotter'`), with a Home tile in `JOTTER_COLOR`.
 - `src/app/workbook.ts` - `Workbook { id, title, icon, itemLabel, color,
   items, rounds?, roundLabel?, levels? }`. Text items (`TextItem`) can
   also carry a short `label` (the pair "A a" is "Aa"), `captions` (one

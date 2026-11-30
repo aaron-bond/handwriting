@@ -1,0 +1,57 @@
+<main
+  class="screen"
+  [style.--accent]="color.accent"
+  [style.--accent-dark]="color.accentDark"
+  [style.--accent-soft]="color.accentSoft"
+>
+  <div class="top-bar">
+    <button type="button" class="home-button" aria-label="Home" (click)="back.emit()">
+      <app-icon name="home" />
+    </button>
+    <span class="screen-title">Jotter</span>
+    <span class="top-bar-spacer"></span>
+
+    <!-- Each button shows "Aa" at its size, so it reads without reading. -->
+    <div class="line-sizes" role="group" aria-label="Line size">
+      @for (option of sizes; track option.size) {
+        <button
+          type="button"
+          [class]="'line-size line-size--' + option.size"
+          [class.line-size--active]="option.size === lineSize()"
+          [attr.aria-pressed]="option.size === lineSize()"
+          [attr.aria-label]="option.name"
+          (click)="setLineSize(option.size)"
+        >
+          Aa
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="trace-card jotter-card">
+      <div class="paper" #container>
+        <canvas #lines class="lines"></canvas>
+        <canvas
+          #ink
+          class="ink"
+          (pointerdown)="onPointerDown($event)"
+          (pointermove)="onPointerMove($event)"
+          (pointerup)="onPointerUp($event)"
+          (pointercancel)="onPointerUp($event)"
+        ></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button type="button" class="tool-button" (click)="undo()" [disabled]="!canUndo()">
+      <app-icon name="undo" />
+      Undo
+    </button>
+    <button type="button" class="tool-button" (click)="clear()">
+      <app-icon name="clear" />
+      Clear
+    </button>
+  </div>
+</main>

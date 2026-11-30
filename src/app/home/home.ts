@@ -1,4 +1,5 @@
 import { Component, output } from '@angular/core';
+import { JOTTER_COLOR } from '../jotter/jotter';
 import { CUSTOM_COLOR, WORKBOOKS, Workbook } from '../workbook';
 
 @Component({
@@ -10,7 +11,9 @@ import { CUSTOM_COLOR, WORKBOOKS, Workbook } from '../workbook';
 export class Home {
   readonly workbooks = WORKBOOKS;
   readonly customColor = CUSTOM_COLOR;
+  readonly jotterColor = JOTTER_COLOR;
 
   readonly selectWorkbook = output<Workbook>();
   readonly selectCustom = output<void>();
+  readonly selectJotter = output<void>();
 }

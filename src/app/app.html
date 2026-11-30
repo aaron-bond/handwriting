@@ -17,7 +17,7 @@
         }
       </div>
 
-      <app-home (selectWorkbook)="openWorkbook($event)" (selectCustom)="openCustom()" />
+      <app-home (selectWorkbook)="openWorkbook($event)" (selectCustom)="openCustom()" (selectJotter)="openJotter()" />
     </main>
   }
 
@@ -67,6 +67,10 @@
         <span class="bottom-bar-balance"></span>
       </div>
     </main>
+  }
+
+  @case ('jotter') {
+    <app-jotter (back)="goHome()" />
   }
 
   @case ('workbook') {

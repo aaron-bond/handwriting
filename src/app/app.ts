@@ -3,12 +3,13 @@ import { DotLabelMode } from './connect-dots/connect-dots';
 import { GrownUps } from './grown-ups/grown-ups';
 import { Home } from './home/home';
 import { Icon } from './icon/icon';
+import { Jotter } from './jotter/jotter';
 import { Practice } from './practice/practice';
 import { Stars } from './stars/stars';
 import { TraceLine } from './trace-line/trace-line';
 import { CUSTOM_COLOR, Workbook } from './workbook';
 
-type Screen = 'home' | 'custom' | 'workbook';
+type Screen = 'home' | 'custom' | 'jotter' | 'workbook';
 
 // Not a standard DOM type (Chrome/Edge-only, no Firefox/Safari support) -
 // TypeScript's lib.dom doesn't declare it.
@@ -18,7 +19,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 @Component({
-  imports: [Home, Practice, TraceLine, Stars, GrownUps, Icon],
+  imports: [Home, Jotter, Practice, TraceLine, Stars, GrownUps, Icon],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -83,6 +84,10 @@ export class App {
 
   openCustom(): void {
     this.screen.set('custom');
+  }
+
+  openJotter(): void {
+    this.screen.set('jotter');
   }
 
   goHome(): void {
